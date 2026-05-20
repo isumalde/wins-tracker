@@ -1,62 +1,84 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
+import { useState } from 'react';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
+import { IconButton } from '@/components/icon-button';
+import { PeriodNavigator } from '@/components/period-navigator';
+import { PeriodSegmentedControl } from '@/components/period-segmented-control';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
+import { WinFormModal } from '@/components/win-form-modal';
+import { WinList } from '@/components/win-list';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { usePeriod } from '@/hooks/use-period';
+import { useTags } from '@/hooks/use-tags';
+import { useWins } from '@/hooks/use-wins';
+import { useRepositoryReady } from '@/lib/repository-context';
+import type { Win } from '@/lib/repository';
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
-  return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
-}
+export default function WinsScreen() {
+  const ready = useRepositoryReady();
+  const { kind, setKind, range, next, prev } = usePeriod('week');
+  const { wins, isLoading } = useWins(range);
+  const { tagsById } = useTags();
 
-export default function HomeScreen() {
+  const [formVisible, setFormVisible] = useState(false);
+  const [editingWin, setEditingWin] = useState<Win | null>(null);
+
+  function openCreate() {
+    setEditingWin(null);
+    setFormVisible(true);
+  }
+
+  function openEdit(win: Win) {
+    setEditingWin(win);
+    setFormVisible(true);
+  }
+
+  function closeForm() {
+    setFormVisible(false);
+    setEditingWin(null);
+  }
+
+  const showSpinner = !ready || isLoading;
+
   return (
     <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
+      <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
+        <View style={styles.header}>
+          <View style={styles.titleRow}>
+            <ThemedText themeColor="text" style={styles.title}>
+              Wins
+            </ThemedText>
+            <IconButton label="+" variant="solid" onPress={openCreate} accessibilityLabel="Add win" />
+          </View>
 
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
+          <PeriodSegmentedControl value={kind} onChange={setKind} />
+          <PeriodNavigator label={range.label} onPrev={prev} onNext={next} />
+        </View>
 
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
+        {showSpinner ? (
+          <View style={styles.spinner}>
+            <ActivityIndicator />
+          </View>
+        ) : (
+          <WinList
+            wins={wins}
+            tagsById={tagsById}
+            onPressWin={openEdit}
+            onLongPressWin={openEdit}
+            emptyMessage={
+              kind === 'week'
+                ? 'No wins this week — tap + to add one.'
+                : kind === 'month'
+                ? 'No wins this month yet.'
+                : 'No wins this year yet.'
+            }
           />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
-
-        {Platform.OS === 'web' && <WebBadge />}
+        )}
       </SafeAreaView>
+
+      <WinFormModal visible={formVisible} editingWin={editingWin} onClose={closeForm} />
     </ThemedView>
   );
 }
@@ -64,35 +86,33 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
+    alignItems: 'center',
   },
   safeArea: {
     flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
+    width: '100%',
     maxWidth: MaxContentWidth,
+    paddingBottom: BottomTabInset,
   },
-  heroSection: {
+  header: {
+    paddingHorizontal: Spacing.three,
+    paddingTop: Spacing.three,
+    paddingBottom: Spacing.three,
+    gap: Spacing.three,
+  },
+  titleRow: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
+    justifyContent: 'space-between',
   },
   title: {
-    textAlign: 'center',
+    fontSize: 32,
+    fontWeight: '700',
+    lineHeight: 36,
   },
-  code: {
-    textTransform: 'uppercase',
-  },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
+  spinner: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

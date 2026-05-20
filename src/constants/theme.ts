@@ -9,18 +9,22 @@ import { Platform } from 'react-native';
 
 export const Colors = {
   light: {
-    text: '#000000',
-    background: '#ffffff',
-    backgroundElement: '#F0F0F3',
-    backgroundSelected: '#E0E1E6',
+    text: '#0B0B0F',
+    background: '#F6F6F8',
+    backgroundElement: '#FFFFFF',
+    backgroundSelected: '#E8E9EE',
     textSecondary: '#60646C',
+    border: '#E2E3E8',
+    accent: '#3C82F6',
   },
   dark: {
-    text: '#ffffff',
-    background: '#000000',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
+    text: '#F5F5F7',
+    background: '#0B0B0F',
+    backgroundElement: '#16171B',
+    backgroundSelected: '#23252B',
+    textSecondary: '#9CA0A8',
+    border: '#23252B',
+    accent: '#7DA9FF',
   },
 } as const;
 
@@ -63,3 +67,29 @@ export const Spacing = {
 
 export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
 export const MaxContentWidth = 800;
+
+export const Radius = {
+  sm: 8,
+  md: 14,
+  lg: 20,
+  pill: 999,
+} as const;
+
+export const TagPalette = {
+  learning: '#7DA9FF',
+  work: '#F2B66D',
+  personal: '#9CD08F',
+  spare1: '#E08FB4',
+  spare2: '#C39CE7',
+  spare3: '#6FCFC7',
+} as const;
+
+export type TagColorKey = keyof typeof TagPalette;
+export const TagPaletteOrder: TagColorKey[] = [
+  'learning',
+  'work',
+  'personal',
+  'spare1',
+  'spare2',
+  'spare3',
+];
